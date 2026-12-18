@@ -1,0 +1,141 @@
+"""
+Test-stand hardware, planned hotfire tests and valve sequence.
+
+Pressures are SI absolute internally; the stand is specified in psig.
+[USER] = team, Dec 2026.  [PH] = PLACEHOLDER, replace with a measurement.
+"""
+
+from dataclasses import dataclass
+
+from config.specs import (INCH, P_ATM, PSI, CopvSpec, Line, TankSpec,
+                          default_config)
+
+
+def psig(p):
+    """Gauge psi -> Pa absolute."""
+    return p * PSI + P_ATM
+
+
+def to_psig(pa):
+    return (pa - P_ATM) / PSI
+
+
+@dataclass
+class StandSpec:
+    # bottle: Airgas size 200 N2, ~44 L water volume, ~230 scf at 2265 psig, fresh for every test [USER]
+    bottle_volume: float = 44e-3
+    bottle_pressure: float = psig(2265)     # before tank pre-press
+    bottle_temperature: float = 300.0
+    regulator_setpoint: float = psig(650)   # [USER]; also the pre-press (lock-up) pressure
+    target_pc: float = psig(500)            # [USER] reference only
+    target_tank: float = psig(630)          # [USER] reference only (flowing)
+
+    npt_d: float = 0.5 * INCH               # [PH] bore of the 1/2" NPT tees / fittings
+    press_valve_cv: float = 18.7            # [USER] McMaster / Keckley 1/2" class 900 2220 WOG
+    ipa_main_cv: float = 18.7               # [USER] same valve
+    lox_main_cv: float = 28.0               # [USER] Avco series 1100 1/2" ball valve
+    flex_d: float = 0.5 * INCH              # [USER] smooth plastic liner
+    flex_length: float = 0.9                # [USER]
+    tube_d: float = 0.442 * INCH            # [USER]
+    prevalve_length: float = 0.5            # [USER] approx., tank outlet -> main valve, tube only
+    prevalve_bend_radius: float = 3.0 * INCH    # [USER]
+    lox_hardline_length: float = 1.75       # [USER]
+    ipa_hardline_length: float = 1.75       # [USER]
+    tc_probe_d: float = 0.125 * INCH        # [PH] feed-line TC probe
+
+    lox_tank_volume: float = 45e-3          # [USER] "maybe 45 L"
+    lox_tank_id: float = 12.0 * INCH        # [USER] "like 12 in"
+    lox_fill: float = 2.0 / 3.0             # [USER]
+    ipa_tank_volume: float = 14e-3          # [USER] re-measured
+    ipa_tank_id: float = 4.5 * INCH         # [USER]
+    ipa_fill: float = 0.98                  # [USER] 2 % ullage
+    ullage_temperature: float = 300.0       # [USER] relatively warm pressurant
+    relief: float = psig(900)               # [USER] all RVs; tank MAWP >= 1500 psi
+
+    def prepress_bottle_pressure(self, gas):
+        """Bottle pressure after pressing both ullages from ambient (isothermal)."""
+        v_ull = (self.lox_tank_volume * (1 - self.lox_fill) + self.ipa_tank_volume * (1 - self.ipa_fill))
+        return self.bottle_pressure - (self.regulator_setpoint - P_ATM) * v_ull / self.bottle_volume
+
+
+def stand_config(engine, spec=None):
+    """SystemConfig for `engine` mounted on the stand (see model/stand.py for the topology)."""
+    s = spec or StandSpec()
+    cfg = engine.apply_to(default_config())
+    cfg.copv = CopvSpec(volume=s.bottle_volume, temperature=s.bottle_temperature,
+                        pressure=s.prepress_bottle_pressure(cfg.fluids.pressurant))
+    cfg.press.regulator_setpoint = s.regulator_setpoint
+    cfg.press.lox_diffuser = None
+    for p, vol, d, fill in (("lox", s.lox_tank_volume, s.lox_tank_id, s.lox_fill),
+                            ("ipa", s.ipa_tank_volume, s.ipa_tank_id, s.ipa_fill)):
+        setattr(cfg, f"{p}_tank", TankSpec(inner_diameter=d, volume=vol,
+                                           load=vol * fill * getattr(cfg.fluids, p).rho,
+                                           ullage_temperature=s.ullage_temperature))
+        feed = getattr(cfg, f"{p}_feed")
+        feed.main_valve_cv = getattr(s, f"{p}_main_cv")
+        feed.tank_to_valve = Line(s.prevalve_length, s.tube_d, n_bends=1,
+                                  bend_r_over_d=s.prevalve_bend_radius / s.tube_d)
+        feed.valve_to_injector = Line(getattr(s, f"{p}_hardline_length"), s.tube_d, n_bends=2)
+    cfg.ops.include_venturis = True
+    cfg.ops.copv_relief_margin = None
+    cfg.ops.downstream_relief = s.relief
+    cfg.ops.relief_nodes = ("reg_out", "press_manifold", "lox_ullage", "ipa_ullage")
+    cfg.stand = s
+    return cfg
+
+
+# ---------------------------------------------------------------- tests and sequence
+@dataclass(frozen=True)
+class HotfireTest:
+    name: str
+    burn_time: float        # [s] ideal LOX main open time (instant valves)
+
+
+TESTS = (HotfireTest("Test 1", 2.0), HotfireTest("Test 2", 5.0), HotfireTest("Test 3", 7.0))
+
+BURN = "burn"       # this wait is set from the test burn time
+
+# The stand sequence as supplied [USER]; only the BURN wait changes between tests. It was supplied
+# as 1.0 s (LOX open to close commands 1.5 s apart). Valves take ~0.6 s to move, so the team treats
+# that as an ideal 2 s burn. HotfireTest.burn_time is the IDEAL duration: the model's close commands
+# are VALVE_OFFSET later than the stand's.
+VALVE_OFFSET = 0.5
+SEQUENCE_WAIT_AS_SUPPLIED = 1.0
+SEQUENCE = (
+    ("Poll", ""), ("Wait", 1.0), ("Open", "LOX Purge"), ("Open", "IPA Purge"), ("Wait", 1.0), ("Poll", ""),
+    ("Wait", 2.0), ("Close", "IPA Purge"), ("Wait", 0.5), ("Fire", "Pyro 0"), ("Wait", 0.5), ("Poll", ""),
+    ("Wait", 0.5), ("Open", "IPA Main"), ("Wait", 0.25), ("Open", "LOX Main"), ("Close", "LOX Purge"),
+    ("Wait", 0.5), ("Poll", ""), ("Wait", BURN), ("Close", "LOX Main"), ("Open", "LOX Purge"),
+    ("Wait", 0.5), ("Poll", ""), ("Wait", 0.5), ("Close", "IPA Main"), ("Open", "IPA Purge"),
+    ("Wait", 2.0), ("Poll", ""), ("Wait", 8.0), ("Close", "GN2 Main"), ("Wait", 1.0), ("Close", "IPA Purge"),
+    ("Close", "LOX Purge"), ("Wait", 1.0), ("Poll", ""), ("Wait", 4.0), ("Open", "IPA Tank Vent"),
+    ("Open", "LOX Tank Vent"),
+)
+
+
+def sequence_events(burn_time):
+    """[(t, action, target)] with t = 0 at the LOX main open command. Polls take no time."""
+    i_open = SEQUENCE.index(("Open", "LOX Main"))
+    i_burn = SEQUENCE.index(("Wait", BURN))
+    fixed = sum(a for act, a in SEQUENCE[i_open:i_burn] if act == "Wait")
+    if burn_time <= fixed:
+        raise ValueError(f"burn time must exceed {fixed} s")
+    t, out = 0.0, []
+    for act, arg in SEQUENCE:
+        if act == "Wait":
+            t += burn_time - fixed if arg == BURN else arg
+        else:
+            out.append((t, act, arg))
+    t0 = next(t for t, act, arg in out if (act, arg) == ("Open", "LOX Main"))
+    return [(t - t0, act, arg) for t, act, arg in out]
+
+
+def stand_wait(burn_time):
+    """The sequence's BURN wait as entered on the stand (2 s ideal burn <-> 1 s wait)."""
+    i = SEQUENCE.index(("Open", "LOX Main"))
+    fixed = sum(a for act, a in SEQUENCE[i:SEQUENCE.index(("Wait", BURN))] if act == "Wait")
+    return burn_time - fixed - VALVE_OFFSET
+
+
+def event_time(events, action, target):
+    return next(t for t, a, g in events if (a, g) == (action, target))

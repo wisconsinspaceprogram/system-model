@@ -1,0 +1,5 @@
+# system_model_v1 runtime dependencies (Python 3.12: rocketcea has no wheels for newer Pythons yet)
+numpy>=1.26
+scipy>=1.11
+matplotlib>=3.8
+rocketcea>=1.2.1    # NASA CEA. Only needed to build new CEA tables (.cea_cache/) and for run_engine.py
