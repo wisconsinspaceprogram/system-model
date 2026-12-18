@@ -1,4 +1,4 @@
-# system_model_v1 runtime dependencies (Python 3.12: rocketcea has no wheels for newer Pythons yet)
+# system-model runtime dependencies (Python 3.12: rocketcea has no wheels for newer Pythons yet)
 numpy>=1.26
 scipy>=1.11
 matplotlib>=3.8

@@ -6,9 +6,10 @@ All values are SI internally - enter them with the unit constants below
 
 Source tags (provenance only - the values are copied here and this package has no
 runtime dependence on any other folder):
-  [FC-FLAM]  legacy Flight-Calculator/FlamingoModel.py (superseded by this model)
-  [FC-HB]    legacy Flight-Calculator/HB engine CEA.py (ported to physics/engine_performance.py)
-  [FC-MAIN]  legacy Flight-Calculator/Main_Flight_Calculator.py (ported to flight/)
+  [FC-FLAM]  legacy/flight_calculator/FlamingoModel.py (superseded by this model)
+  [FC-HB]    legacy/flight_calculator/HB engine CEA.py (ported to physics/engine_performance.py)
+  [FC-MAIN]  Main_Flight_Calculator.py in the flight-sim repo, formerly Flight-Calculator
+             (ported to flight/)
   [N2]       n2_blowdown/gas_blowdown.py, run_gas_blowdown.py
   [PID]      Rocket P&ID 4_15_26 (topology only)
   [USER]     Specified by the team (Nov 2026)

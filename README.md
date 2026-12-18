@@ -1,4 +1,4 @@
-# system_model_v1 — LOX/IPA pressure-fed system fluids model
+# system-model — LOX/IPA pressure-fed system fluids model
 
 Nodal network model of the full Flamingo-1 propulsion system:
 COPV → HP ball valve → regulator → tank ullages → feed lines → injector → choked throat.
@@ -8,14 +8,17 @@ the throat size, then runs a blowdown time history. The mixture ratio is **not**
 regulator sets both tank pressures, and the injector and feed hardware decide how much of each
 propellant flows, so MR comes out of the solve.
 
-This folder is self-contained: it does not import from, or need the environment of, any other
-folder in the repo. The useful parts of the old `Flight-Calculator` scripts are ported here
+This repo is self-contained: it does not import from, or need the environment of, any other
+repo. The useful parts of the old `Flight-Calculator` scripts are ported here
 (flight trajectory → `flight/`, detailed CEA output → `physics/engine_performance.py`).
+The original engine and system scripts are kept verbatim in `legacy/flight_calculator/`.
+The standalone vehicle flight simulation (1D now, 6DOF planned) lives in
+[flight-sim](https://github.com/wisconsinspaceprogram/flight-sim), formerly Flight-Calculator.
 
 ## Setup (once)
 
 The model needs Python 3.12 (rocketcea has no wheels for newer versions yet). From inside
-`system_model_v1`:
+the repo folder (`system-model`):
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File setup_env.ps1   # creates .venv and installs requirements.txt
@@ -23,7 +26,7 @@ powershell -ExecutionPolicy Bypass -File setup_env.ps1   # creates .venv and ins
 
 ## Run
 
-Run everything from inside `system_model_v1`:
+Run everything from inside the repo folder:
 
 ```powershell
 .venv\Scripts\python.exe run_gui.py                 # GUI (includes the P&ID viewer)
@@ -80,12 +83,18 @@ without rocketcea installed; only new tables and `run_engine.py` need it.
 | `gui/app.py` | Tkinter GUI. |
 | `gui/pid_view.py` | Interactive P&ID / nodal-network viewer. |
 | `tests/verify.py` | Conservation and sanity checks. |
+| `legacy/flight_calculator/` | Verbatim copies of the old Flight-Calculator engine and system scripts (reference only, not imported). |
 | `run_gui.py`, `run_model.py`, `run_engine.py`, `run_flight.py` | Entry points. |
 | `requirements.txt`, `setup_env.ps1` | This package's own Python environment. |
 
 Dependencies point one way: `config`/`physics` → `solver` → `model` → `flight`/`output` → `gui`/CLI.
 
 ## Flight model (ported from the legacy Main_Flight_Calculator.py)
+
+The original calculator is `Main_Flight_Calculator.py` in the
+[flight-sim](https://github.com/wisconsinspaceprogram/flight-sim) repo. `flight/` here is the
+port that flies the blowdown thrust curve, so fluids and vehicle performance can run together.
+
 
 - 1D vertical, constant g0, layered ISA atmosphere, drag from the legacy "Mjolnir extended"
   Cd(M, h) fit on the 8 in body diameter. Dry mass 126 lbm (OpenRocket, 02/14/26) in

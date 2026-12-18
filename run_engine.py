@@ -1,6 +1,7 @@
 """
 Detailed NASA CEA engine performance at the solved design point
-(replaces the legacy Flight-Calculator "HB engine CEA.py" / "Spaceshot engine CEA.py").
+(replaces the legacy Flight-Calculator "HB engine CEA.py" / "Spaceshot engine CEA.py",
+kept verbatim in legacy/flight_calculator/).
 
     python run_engine.py                    # design point from config/specs.py
     python run_engine.py --pc-psia 450      # any run_model.py config option works

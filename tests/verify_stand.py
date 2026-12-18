@@ -1,4 +1,4 @@
-"""Test-stand model self-checks. Run from system_model_v1:  python tests/verify_stand.py"""
+"""Test-stand model self-checks. Run from the repo folder:  python tests/verify_stand.py"""
 
 import math
 import sys

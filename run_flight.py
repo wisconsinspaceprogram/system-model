@@ -1,6 +1,7 @@
 """
 Vehicle trajectory and flight-performance sweeps
-(replaces the legacy Flight-Calculator Main_Flight_Calculator.py).
+(port of Main_Flight_Calculator.py from the flight-sim repo, formerly Flight-Calculator:
+https://github.com/wisconsinspaceprogram/flight-sim).
 
     python run_flight.py                    # design + blowdown, then fly the blowdown thrust curve
     python run_flight.py --burn-sweep       # apogee / burnout v / Mach vs burn time

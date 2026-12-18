@@ -1,5 +1,5 @@
 """
-Model self-checks. Run from system_model_v1:  python tests/verify.py
+Model self-checks. Run from the repo folder:  python tests/verify.py
 
 1. Design point hits its targets (thrust, Pc, MR) with a converged network.
 2. Blowdown conserves pressurant mass:  COPV loss == ullage gain.

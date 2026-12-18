@@ -1,6 +1,7 @@
 """
 Detailed NASA CEA engine performance (port of the legacy Flight-Calculator
-"HB engine CEA.py" / "Spaceshot engine CEA.py" scripts).
+"HB engine CEA.py" / "Spaceshot engine CEA.py" scripts, kept verbatim in
+legacy/flight_calculator/).
 
 The network model only needs c* and C_F, which it reads from the cached CEA
 tables (physics/engine.py). This module calls rocketcea directly for the

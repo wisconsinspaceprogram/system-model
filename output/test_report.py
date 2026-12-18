@@ -354,7 +354,7 @@ def make_pdf(path, results, engine, spec=None, log=lambda s: None, baseline=None
     with PdfPages(path) as pdf:
         # ---- summary
         fig = _page(f"{engine.name} hotfire test predictions" + (f" - {line_name}" if small_line else ""),
-                    f"WISP test stand, LOX/IPA. Generated {datetime.date.today():%Y-%m-%d} by system_model_v1. "
+                    f"WISP test stand, LOX/IPA. Generated {datetime.date.today():%Y-%m-%d} by system-model. "
                     "Pressures are psig unless stated. Pre-test predictions, not validated on this stand.")
         rows = []
         for r in results:
