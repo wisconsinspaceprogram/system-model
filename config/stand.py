@@ -3,12 +3,14 @@ Test-stand hardware, planned hotfire tests and valve sequence.
 
 Pressures are SI absolute internally; the stand is specified in psig.
 [USER] = team, Dec 2026.  [PH] = PLACEHOLDER, replace with a measurement.
+[CF] = fitted to the 10-24-26 cold flows (water through the stand, Tests 07-11; see StandCalibration).
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 
 from config.specs import (INCH, P_ATM, PSI, CopvSpec, Line, TankSpec,
                           default_config)
+from physics.regulator_charts import VolumeFlowDroop
 
 
 def psig(p):
@@ -18,6 +20,30 @@ def psig(p):
 
 def to_psig(pa):
     return (pa - P_ATM) / PSI
+
+
+@dataclass(frozen=True)
+class StandCalibration:
+    """[CF] Stand values fitted to the quasi-steady windows of the 10-24-26 cold flows (Tests 08-11, flow-squared
+    weighted; Test 07 held back as a check). Each applies to the stand only, on top of the design values in
+    config/specs.py and config/engines.py. The PTs split each leg into segments, so each value lumps every
+    component between two PTs. StandCalibration.none() gives the design values.
+
+    Injector Cd measured 0.650 LOX and 0.659 IPA against the design 0.61 / 0.58. K is on the 0.442 in tube.
+    """
+    lox_injector_cd_scale: float = 1.066        # injector Cd x this (0.61 -> 0.650)
+    ipa_injector_cd_scale: float = 1.136        # core and film (0.58 -> 0.659)
+    lox_tank_exit_extra_K: float = 2.20         # tank to the venturi inlet PT, added at the tank exit
+    ipa_tank_exit_extra_K: float = 2.01
+    lox_injector_line_extra_K: float = 4.11     # venturi inlet PT to the manifold, added to the hardline
+    ipa_injector_line_extra_K: float = 2.64
+    regulator_droop_psi_per_lps: float = 73.5   # regulator and press lines, linear in N2 volume flow
+                                                # (physics.regulator_charts.VolumeFlowDroop); 0 = Aqua chart
+
+    @classmethod
+    def none(cls):
+        """The design values: no calibration"""
+        return cls(1.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0)
 
 
 @dataclass
@@ -43,7 +69,9 @@ class StandSpec:
     ipa_hardline_length: float = 1.75       # [USER]
     tc_probe_d: float = 0.125 * INCH        # [PH] feed-line TC probe
 
-    lox_tank_volume: float = 45e-3          # [USER] "maybe 45 L"
+    lox_tank_volume: float = 30.5e-3        # [CF] only 30-31 L runs dry when gas reached the venturi in both
+                                            # cold-flow blowdowns (9.2 needs 30.1 L, 11.2 needs 30.9 L); was a
+                                            # guess of 45 L. Not measured: check with a known fill of water
     lox_tank_id: float = 12.0 * INCH        # [USER] "like 12 in"
     lox_fill: float = 2.0 / 3.0             # [USER]
     ipa_tank_volume: float = 14e-3          # [USER] re-measured
@@ -51,6 +79,7 @@ class StandSpec:
     ipa_fill: float = 0.98                  # [USER] 2 % ullage
     ullage_temperature: float = 300.0       # [USER] relatively warm pressurant
     relief: float = psig(900)               # [USER] all RVs; tank MAWP >= 1500 psi
+    calibration: StandCalibration = field(default_factory=StandCalibration)    # [CF]
 
     def prepress_bottle_pressure(self, gas):
         """Bottle pressure after pressing both ullages from ambient (isothermal)."""
@@ -75,7 +104,15 @@ def stand_config(engine, spec=None):
         feed.main_valve_cv = getattr(s, f"{p}_main_cv")
         feed.tank_to_valve = Line(s.prevalve_length, s.tube_d, n_bends=1,
                                   bend_r_over_d=s.prevalve_bend_radius / s.tube_d)
-        feed.valve_to_injector = Line(getattr(s, f"{p}_hardline_length"), s.tube_d, n_bends=2)
+        feed.valve_to_injector = Line(getattr(s, f"{p}_hardline_length"), s.tube_d, n_bends=2,
+                                      extra_K=getattr(s.calibration, f"{p}_injector_line_extra_K"))
+        feed.tank_outlet_K += getattr(s.calibration, f"{p}_tank_exit_extra_K")
+    c = s.calibration
+    cfg.injector = replace(cfg.injector, ox_cd=cfg.injector.ox_cd * c.lox_injector_cd_scale,
+                           fuel_cd=cfg.injector.fuel_cd * c.ipa_injector_cd_scale,
+                           film_cd=cfg.injector.film_cd * c.ipa_injector_cd_scale)
+    if c.regulator_droop_psi_per_lps:
+        cfg.press.regulator_droop = VolumeFlowDroop(c.regulator_droop_psi_per_lps, cfg.fluids.pressurant.R)
     cfg.ops.include_venturis = True
     cfg.ops.copv_relief_margin = None
     cfg.ops.downstream_relief = s.relief

@@ -67,3 +67,21 @@ class Aqua873Droop:
         q_max = max(self.qmax_kgs(p_in, p_set), 1e-6)
         x = max(mdot, 0.0) / q_max
         return self.drop_at_qmax * x * x * (p_set - P_ATM)
+
+
+class VolumeFlowDroop:
+    """Callable droop model for elements.Regulator: outlet drop [Pa] linear in the outlet volume flow.
+
+    drop = psi_per_lps x Q, with Q [L/s] the N2 flow at the setpoint pressure and 300 K. Fitted to the
+    10-24-26 cold flows (water, Tests 07-11) as one droop for the regulator and the press lines together,
+    because no PT sat between the bottle and the tank ullages: 73.5 psi per L/s, about 130 psi at hotfire
+    flow, against about 14 psi from the Aqua chart. A droop linear in N2 mass flow fitted worse.
+    """
+    T_REF = 300.0
+
+    def __init__(self, psi_per_lps, gas_r):
+        self.psi_per_lps, self.gas_r = psi_per_lps, gas_r
+
+    def __call__(self, p_in, mdot, p_set):
+        litres_per_s = max(mdot, 0.0) * self.gas_r * self.T_REF / p_set * 1e3
+        return self.psi_per_lps * litres_per_s * PSI

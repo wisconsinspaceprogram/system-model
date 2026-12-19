@@ -53,6 +53,7 @@ class Line:
     bend_r_over_d: float = 3.0
     rise: float = 0.0               # z_out - z_in along thrust axis [m]; negative = flowing "down" toward engine
     roughness: float = ROUGHNESS_DRAWN_TUBE
+    extra_K: float = 0.0            # fittings and valves not modeled separately, on this line's velocity
 
 
 # ---------------------------------------------------------------- fluids

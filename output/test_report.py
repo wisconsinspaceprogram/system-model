@@ -434,8 +434,11 @@ def make_pdf(path, results, engine, spec=None, log=lambda s: None, baseline=None
         rows = [
             ("GN2 bottle", f"Airgas size 200, {spec.bottle_volume*1e3:.0f} L, {to_psig(spec.bottle_pressure):.0f} psig, ~230 "
              f"scf, fresh each test; {to_psig(cfg.copv.pressure):.0f} psig after tank pre-press (computed)", "U"),
-            ("Regulator", f"Aqua 873, Cv {ps.regulator_cv}, setpoint {sp_now:.0f} psig, droop from Aqua flow chart, 35 psi "
-             "rise per 1000 psi inlet drop", "U / C"),
+            ("Regulator", f"Aqua 873, Cv {ps.regulator_cv}, setpoint {sp_now:.0f} psig, " + (
+                f"droop {spec.calibration.regulator_droop_psi_per_lps:g} psi per L/s of N2 (regulator and press lines, "
+                "fitted to the 10-24-26 cold flows)" if spec.calibration.regulator_droop_psi_per_lps
+                else "droop from Aqua flow chart") + ", 35 psi rise per 1000 psi inlet drop",
+             "U / CF" if spec.calibration.regulator_droop_psi_per_lps else "U / C"),
             ("High-flow RV", "Apollo 523DCDKMAA0900, 1/2 in, CRN 0G8547.5C, 900 psi", "U"),
             ("Low-flow RVs (tanks)", "Aqua 504, 900 psi", "U"),
             ("Press valves (2)", f"McMaster / Keckley 1/2 in class 900 2220 WOG, Cv {spec.press_valve_cv}", "U"),
@@ -446,7 +449,7 @@ def make_pdf(path, results, engine, spec=None, log=lambda s: None, baseline=None
              f"{ps.lox_check_valve.crack_pressure/PSI:.2f} psi", "C"),
             ("Pressurant fittings", "1/2 in NPT tees, 0.50 in bore; no LOX diffuser", "bore P"),
             ("LOX tank", f"{spec.lox_tank_volume*1e3:.0f} L, {spec.lox_tank_id/INCH:.1f} in ID, "
-             f"{spec.lox_fill*100:.0f}% full = {cfg.lox_tank.load:.1f} kg", "U, approx."),
+             f"{spec.lox_fill*100:.0f}% full = {cfg.lox_tank.load:.1f} kg", "CF (cold-flow blowdowns)"),
             ("IPA tank", f"{spec.ipa_tank_volume*1e3:.0f} L, {spec.ipa_tank_id/INCH:.1f} in ID, 2% ullage = "
              f"{cfg.ipa_tank.load:.2f} kg", "U, approx."),
             ("Feed line before valve", f"0.442 in ID, one 90° bend at 3 in radius, length {length(spec.prevalve_length)}",
@@ -466,9 +469,9 @@ def make_pdf(path, results, engine, spec=None, log=lambda s: None, baseline=None
         rows = [("Engine", f"{engine.name}, LOX / IPA, film cooled"),
                 ("Throat / expansion ratio", f"{engine.throat_diameter/INCH:.3f} in / {engine.expansion_ratio:g}"),
                 ("Chamber / contraction ratio", f"{engine.chamber_diameter/INCH:.1f} in dia. / {engine.contraction_ratio():.2f}"),
-                ("Injector LOX", f"{i.ox_holes} x {i.ox_d*1e3:.2f} mm, Cd {i.ox_cd}"),
-                ("Injector IPA core", f"{i.fuel_holes} x {i.fuel_d*1e3:.2f} mm, Cd {i.fuel_cd}"),
-                ("Injector IPA film", f"{i.film_holes} x {i.film_d*1e3:.2f} mm, Cd {i.film_cd}"),
+                ("Injector LOX", f"{i.ox_holes} x {i.ox_d*1e3:.2f} mm, Cd {i.ox_cd:.3f}"),
+                ("Injector IPA core", f"{i.fuel_holes} x {i.fuel_d*1e3:.2f} mm, Cd {i.fuel_cd:.3f}"),
+                ("Injector IPA film", f"{i.film_holes} x {i.film_d*1e3:.2f} mm, Cd {i.film_cd:.3f}"),
                 ("c* efficiency", f"{engine.eta_cstar:g} on CEA c* at core O/F (post-test check)"),
                 ("Thrust", "CEA equilibrium C_F x Pc(t) x throat area, ambient 14.7 psia"),
                 ("Reference", "Design 500 psig, 1000 lbf; tested 450-500 psig; longest burn 8 s")]
@@ -529,8 +532,11 @@ def make_pdf(path, results, engine, spec=None, log=lambda s: None, baseline=None
             "Pressurant: ideal gas, adiabatic bottle and ullages, warm (300 K) ullage at the start. Cold LOX can cool or "
             "condense ullage gas, so LOX tank pressure can be lower and gas use higher than shown.",
             "Tank pre-press is assumed isothermal from the same fresh bottle, and tanks start at the regulator setpoint.",
-            "The regulator setpoint is referenced to the bottle pressure after pre-press. The droop curve is digitized from a "
-            "manufacturer chart.",
+            "The regulator setpoint is referenced to the bottle pressure after pre-press. " + (
+                "Injector Cd, feed-line losses, regulator droop and the LOX tank volume are fitted to the 10-24-26 cold "
+                "flows (water); the droop is extrapolated from 70-490 psig lock-up to the hotfire setpoint."
+                if spec.calibration.regulator_droop_psi_per_lps else
+                "The droop curve is digitized from a manufacturer chart."),
             "Venturi PTs are static pressures; manifold and tank PTs are treated as stagnation.",
             f"Investigate post-test: c* efficiency of {engine.eta_cstar:g} and whether it was measured at core or total O/F; CEA equilibrium "
             "C_F against measured thrust.",

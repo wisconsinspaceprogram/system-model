@@ -40,7 +40,7 @@ def film_ratio(cfg):
 
 def _pipe(name, line, fluid):
     return Pipe(name, line.length, line.diameter, line.roughness, line.n_bends,
-                line.bend_r_over_d, rise=line.rise, fluid=fluid)
+                line.bend_r_over_d, extra_K=line.extra_K, rise=line.rise, fluid=fluid)
 
 
 class PropulsionSystem:

@@ -68,7 +68,7 @@ without rocketcea installed; only new tables and `run_engine.py` need it.
 | `config/specs.py` | **All specs.** Every value is tagged with its source; `[PH]` = placeholder. |
 | `physics/fluids.py` | Liquid and ideal-gas property models. |
 | `physics/elements.py` | Component physics: pipe, bend, tee, PT/TC port, valve (Cv), check valve, orifice, orifice array (injector, diffuser holes), venturi, diffuser, regulator. |
-| `physics/regulator_charts.py` | Digitized Aqua 873 flow chart → flow-droop model. |
+| `physics/regulator_charts.py` | Digitized Aqua 873 flow chart → flow-droop model; the cold-flow-fitted volume-flow droop. |
 | `physics/engine.py` | CEA tables, initial engine sizing, and the choked-throat element. |
 | `physics/engine_performance.py` | Full CEA point (Isp, T_comb, MW, γ, exit Mach/velocity, ...) and T_comb / Isp vs MR sweeps. |
 | `flight/atmosphere.py` | ISA atmosphere. |
@@ -147,7 +147,8 @@ consistent.
 - **Gas-line losses:** the incompressible loss form at mean density. The report flags any
   element with Mach > 0.3 or dp/p > 10 %. The regulator itself is a compressible orifice
   that, depending on flow, is locked up, regulating, or wide open (dropout). Its outlet target
-  includes flow droop (from the manufacturer's flow chart) and the supply-pressure effect.
+  includes flow droop (the manufacturer's flow chart in flight; on the test stand, the droop
+  fitted to the cold flows) and the supply-pressure effect.
 - **LOX pressurant diffuser:** a sudden expansion into the 1" bore, then 40 radial holes as an
   orifice array.
 - **Venturis (test stand only, `--test-stand`):** non-cavitating flowmeters. The permanent loss
@@ -173,6 +174,21 @@ consistent.
   (Q_max ≈ p_out / 1.26 psig per SCFM). Half of Q_max gives 2–3 % droop, so droop is modeled as
   `0.10 · (Q/Q_max)² · p_set,gauge`. Beyond 10 % droop this is an extrapolation, and the summary
   flags it. The chart is for room-temperature gas, with no correction for colder gas.
+- **Test-stand calibration `[CF]` (`config/stand.py`, `StandCalibration`):** fitted to the
+  10-24-26 cold flows (water through the stand, Tests 07–11; analysis in the data-analysis repo).
+  It applies to the stand only; the flight model keeps the design values above.
+  `StandSpec(calibration=StandCalibration.none())` gives the design values.
+  - Injector Cd: 0.650 LOX (design 0.61), 0.659 IPA core and film (design 0.58).
+  - Feed-line losses, on the 0.442" tube: K +2.20 LOX / +2.01 IPA at the tank exit (tank to
+    venturi inlet PT), K +4.11 LOX / +2.64 IPA on the hardline (venturi inlet PT to manifold).
+  - Regulator droop: 73.5 psi per L/s of N2 at the outlet, linear (`VolumeFlowDroop`), about
+    130 psi at hotfire flow against about 14 psi from the Aqua chart. No PT sat between the
+    bottle and the ullages, so this lumps the regulator and the press lines. Fitted at 70–490
+    psig lock-up; the hotfire's regulator inlet and outlet PTs will check it.
+  - LOX tank volume 30.5 L (was a guess of 45 L): only 30–31 L runs dry when gas reached
+    the LOX venturi in both blowdowns. Not measured directly.
+  - With these, a 500 psig mean Pc over a 7 s burn needs about an 812 psig setpoint (the
+    design values gave 653 psig).
 - **Relief valves `[USER]`:** COPV RV at nominal COPV pressure + 250 psi. 800 psig RVs on the
   tanks and everything downstream of the regulator. Margins are checked at T-0 and over the
   whole blowdown.
