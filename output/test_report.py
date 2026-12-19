@@ -343,7 +343,9 @@ def make_pdf(path, results, engine, spec=None, log=lambda s: None, baseline=None
     cfg = results[0].cfg
     small_line = spec.flex_d < StandSpec().flex_d - 1e-6
     line_name = f"{spec.flex_d/INCH:.3f} in ID press lines"
-    sweep = _setpoint_sweep(engine, spec, (650, 700, 720, 750, 800) if small_line else (620, 640, 650, 660, 680))
+    sp0 = round(to_psig(spec.regulator_setpoint))
+    sweep = _setpoint_sweep(engine, spec, tuple(sp0 + d for d in ((0, 50, 70, 100, 150) if small_line
+                                                                  else (-30, -10, 0, 10, 30))))
     log("Setpoint sweep done")
     lines = _line_sweep(engine, spec)
     log("Line-length sweep done")
@@ -501,7 +503,7 @@ def make_pdf(path, results, engine, spec=None, log=lambda s: None, baseline=None
                  fontsize=8, va="top", color=C_INK2)
         rows = [(r.test.name, f"{r.test.burn_time:g} s", f"{stand_wait(r.test.burn_time):g} s",
                  f"{event_time(r.events, 'Close', 'IPA Main') - event_time(r.events, 'Open', 'IPA Main'):.2f} s",
-                 f"{sp_now:.0f}", "630 (flowing)", "14.7 psia") for r in results]
+                 f"{sp_now:.0f}", f"{to_psig(spec.target_tank):.0f} (flowing)", "14.7 psia") for r in results]
         y = _table(fig, (0.40, 0.885, 0.55), ("Test", "LOX open", "Stand wait", "IPA open", "Reg / pre-press", "Target tanks", "Ambient"),
                    rows, (.8, 1, 1.2, 1, 1.6, 1.4, 1.1), fs=8, rh=0.03)
         fig.text(0.40, y - 0.03, "Regulator setpoint sensitivity (3 s run)", fontsize=10.5, weight="bold")

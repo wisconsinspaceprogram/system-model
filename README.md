@@ -188,7 +188,7 @@ consistent.
   - LOX tank volume 30.5 L (was a guess of 45 L): only 30–31 L runs dry when gas reached
     the LOX venturi in both blowdowns. Not measured directly.
   - With these, a 500 psig mean Pc over a 7 s burn needs about an 812 psig setpoint (the
-    design values gave 653 psig).
+    design values gave 653 psig). 812 psig is now the stand's default setpoint (was 650).
 - **Relief valves `[USER]`:** COPV RV at nominal COPV pressure + 250 psi. 800 psig RVs on the
   tanks and everything downstream of the regulator. Margins are checked at T-0 and over the
   whole blowdown.

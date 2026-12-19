@@ -52,9 +52,11 @@ class StandSpec:
     bottle_volume: float = 44e-3
     bottle_pressure: float = psig(2265)     # before tank pre-press
     bottle_temperature: float = 300.0
-    regulator_setpoint: float = psig(650)   # [USER]; also the pre-press (lock-up) pressure
+    regulator_setpoint: float = psig(812)   # [CF] 500 psig mean Pc over a 7 s burn with the cold-flow calibration
+                                            # (was 650 [USER]); also the pre-press (lock-up) pressure
     target_pc: float = psig(500)            # [USER] reference only
-    target_tank: float = psig(630)          # [USER] reference only (flowing)
+    target_tank: float = psig(680)          # [CF] reference only: burn-mean tank pressure predicted at the 812
+                                            # psig setpoint (was 630 [USER])
 
     npt_d: float = 0.5 * INCH               # [PH] bore of the 1/2" NPT tees / fittings
     press_valve_cv: float = 18.7            # [USER] McMaster / Keckley 1/2" class 900 2220 WOG
