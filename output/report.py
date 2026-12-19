@@ -7,6 +7,7 @@ from matplotlib.figure import Figure
 
 from config.specs import INCH, LBF, P_ATM, PSI, relief_settings
 from physics.elements import circle_area
+from physics.regulator_charts import Aqua873Droop, VolumeFlowDroop
 from model.system import PROPS
 
 # Fixed entity colors (reference categorical palette, slots 1-3) - identical in every panel
@@ -45,7 +46,7 @@ def design_summary(d):
     out = ["=" * 96, f"T-0 DESIGN POINT - {config}".center(96), "=" * 96,
            "Engine (CEA)",
            f"  thrust            {d.thrust/LBF:10.2f} lbf   (target {cfg.engine.thrust/LBF:.1f})",
-           f"  chamber pressure  {d.chamber_pressure/PSI:10.2f} psia",
+           f"  chamber pressure  {d.chamber_pressure/PSI:10.2f} psia   ({(d.chamber_pressure-P_ATM)/PSI:.2f} psig)",
            f"  mixture ratio     {d.mixture_ratio:10.4f}       (set by injector/feed hardware, "
            f"{'incl.' if cfg.engine.mr_includes_film else 'excl.'} film)",
            f"  throat diameter   {eng.throat_diameter/INCH:10.4f} in   (A_t = {eng.throat_area*1e4:.3f} cm^2)",
@@ -103,11 +104,16 @@ def blowdown_summary(res):
                   if f"cav_margin:{p}_venturi" in res.data else "") for p in PROPS]]
     modes = res["regulator_mode"]
     off = [i for i, m in enumerate(modes) if m != "regulating"]
+    droop_model = res.design.cfg.press.regulator_droop
+    chart = isinstance(droop_model, Aqua873Droop)
+    basis = ("flow chart" if chart else
+             f"{droop_model.psi_per_lps:g} psi per L/s of N2, cold-flow fit" if isinstance(droop_model, VolumeFlowDroop)
+             else "droop model")
     lines.append(f"  regulator droop  T-0 {res['regulator_droop'][0]/PSI:.1f} psi, max "
-                 f"{res['regulator_droop'].max()/PSI:.1f} psi (flow chart)")
+                 f"{res['regulator_droop'].max()/PSI:.1f} psi ({basis})")
     frac = res["regulator_droop"] / (res.design.regulator_setpoint - 101325.0)
     beyond = [i for i, f in enumerate(frac) if f > 0.10]
-    if beyond:
+    if chart and beyond:
         lines.append(f"  ! droop exceeds the chart's 10 % limit from t = {t[beyond[0]]:.2f} s "
                      f"(max {frac.max()*100:.0f} %) - quadratic extrapolation beyond manufacturer data")
     if off:

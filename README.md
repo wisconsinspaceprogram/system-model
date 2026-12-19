@@ -147,8 +147,8 @@ consistent.
 - **Gas-line losses:** the incompressible loss form at mean density. The report flags any
   element with Mach > 0.3 or dp/p > 10 %. The regulator itself is a compressible orifice
   that, depending on flow, is locked up, regulating, or wide open (dropout). Its outlet target
-  includes flow droop (the manufacturer's flow chart in flight; on the test stand, the droop
-  fitted to the cold flows) and the supply-pressure effect.
+  includes flow droop (by default the droop fitted to the cold flows, in flight and on the stand;
+  the manufacturer's flow chart is the alternative) and the supply-pressure effect.
 - **LOX pressurant diffuser:** a sudden expansion into the 1" bore, then 40 radial holes as an
   orifice array.
 - **Venturis (test stand only, `--test-stand`):** non-cavitating flowmeters. The permanent loss
@@ -162,13 +162,20 @@ consistent.
 
 ## Confirmed specs (in `config.py`)
 
-- **Engine:** 1000 lbf at Pc = 500 psia, contraction ratio 5.2. MR excludes the film coolant
+- **Engine:** 1000 lbf at Pc = 500 psig (514.7 psia; was 500 psia until Dec 2026), contraction ratio 5.2. MR excludes the film coolant
   and is set by the hardware. The injector was ~10% dP/Pc in hotfire with no chugging, so the
   model warns below 8%.
 - **Regulator `[AE873]`:** Aqua Environment 873-1500. Cv 0.8, 0–1500 psi outlet, 6000 psi max
   inlet. Supply-pressure effect is a 35 psi outlet rise per 1000 psi inlet drop, modeled as
   linear. The setpoint is the zero-flow outlet pressure when the inlet is at COPV fill pressure.
-- **Regulator droop `[AE873-FC]`:** from the Aqua drw 1034 flow chart, digitized in
+- **Injector Cd `[CF]`:** 0.650 LOX, 0.659 IPA core and film, measured on the 10-24-26 cold flows
+  (design 0.61 / 0.58 `[FC-FLAM]`). The default in `InjectorSpec` and `Flamingo2.injector()`, so
+  flight uses it too. The higher Cd lowers injector dP: at the flight design point IPA dP/Pc is
+  7.2 %, under the 8 % warning.
+- **Regulator droop `[CF]`:** the cold-flow fit below (`VolumeFlowDroop`, 73.5 psi per L/s) is the
+  `PressSpec` default, in flight as well. It lumps the stand's press lines with the regulator, so
+  it may overstate the flight droop (about 126 psi at the flight T-0 flow).
+- **Regulator droop chart `[AE873-FC]`** (`Aqua873Droop()`, the alternative): from the Aqua drw 1034 flow chart, digitized in
   `regulator_charts.py`. The chart gives Q_max (SCFM) for a 10 % outlet drop vs. inlet
   (500/1500/3000 psi) and outlet pressure, capped by an outlet-limited line
   (Q_max ≈ p_out / 1.26 psig per SCFM). Half of Q_max gives 2–3 % droop, so droop is modeled as
@@ -176,9 +183,11 @@ consistent.
   flags it. The chart is for room-temperature gas, with no correction for colder gas.
 - **Test-stand calibration `[CF]` (`config/stand.py`, `StandCalibration`):** fitted to the
   10-24-26 cold flows (water through the stand, Tests 07–11; analysis in the data-analysis repo).
-  It applies to the stand only; the flight model keeps the design values above.
-  `StandSpec(calibration=StandCalibration.none())` gives the design values.
-  - Injector Cd: 0.650 LOX (design 0.61), 0.659 IPA core and film (design 0.58).
+  The feed-line losses and the LOX tank volume apply to the stand only. The injector Cd and the
+  droop are now the model defaults (above), so the stand's Cd scales are 1.
+  `StandSpec(calibration=StandCalibration.none())` gives the design values (Cd 0.61 / 0.58, the
+  Aqua chart, no added K).
+  - Injector Cd: 0.650 LOX (design 0.61), 0.659 IPA core and film (design 0.58); see above.
   - Feed-line losses, on the 0.442" tube: K +2.20 LOX / +2.01 IPA at the tank exit (tank to
     venturi inlet PT), K +4.11 LOX / +2.64 IPA on the hardline (venturi inlet PT to manifold).
   - Regulator droop: 73.5 psi per L/s of N2 at the outlet, linear (`VolumeFlowDroop`), about
@@ -194,7 +203,9 @@ consistent.
   feed lines are much shorter, so far less is lost below the regulator than on the stand (812 psig
   setpoint, ~680 psig tanks). Reference only (`PressSpec.flight_setpoint_estimate`,
   `flight_tank_estimate`); the design backsolve still solves the setpoint, and the summary prints
-  the ballpark beside it. Flight tanks and routing are not final.
+  the ballpark beside it. Flight tanks and routing are not final. With the measured Cd, the fitted
+  droop and Pc 500 psig, the backsolve gives a 732 psig setpoint and 586 / 584 psig LOX / IPA
+  tanks at T-0.
 - **Relief valves `[USER]`:** COPV RV at nominal COPV pressure + 250 psi. 800 psig RVs on the
   tanks and everything downstream of the regulator. Margins are checked at T-0 and over the
   whole blowdown.

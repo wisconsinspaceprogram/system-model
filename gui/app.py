@@ -27,7 +27,7 @@ from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 from matplotlib.backends.backend_tkagg import NavigationToolbar2Tk  # pyright: ignore[reportPrivateImportUsage]
 
 from config.engines import ENGINES
-from config.specs import FT, INCH, LBF, LBM, PSI, default_config
+from config.specs import FT, INCH, LBF, LBM, P_ATM, PSI, default_config
 from config.stand import TESTS, StandSpec, psig, stand_config, to_psig
 from flight.trajectory import FlightResult, fly_blowdown
 from gui.pid_view import PIDWindow
@@ -233,10 +233,10 @@ class ModelApp(tk.Tk):
     def load_defaults(self):
         c = default_config()
         e = c.engine
-        vals = {"thrust": e.thrust / LBF, "pc": (e.chamber_pressure or 500 * PSI) / PSI,
+        vals = {"thrust": e.thrust / LBF, "pc": (e.chamber_pressure or 500 * PSI + P_ATM) / PSI,
                 "throat": (e.throat_diameter or 1.31 * INCH) / INCH, "eta_cstar": e.eta_cstar,
                 "copv_p": c.copv.pressure / PSI, "copv_v": c.copv.volume * 1e3, "copv_t": c.copv.temperature,
-                "setpoint": (c.press.regulator_setpoint or 620 * PSI) / PSI,
+                "setpoint": (c.press.regulator_setpoint or 747 * PSI) / PSI,
                 "burn_time": c.ops.burn_time, "margin": c.ops.load_margin * 100,
                 "ullage": c.ops.initial_ullage_fraction * 100, "ullage_t": c.lox_tank.ullage_temperature,
                 "stand_set": to_psig(StandSpec().regulator_setpoint),

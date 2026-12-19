@@ -26,7 +26,7 @@ from dataclasses import dataclass, field
 from typing import Optional
 
 from physics.fluids import IdealGas, Liquid
-from physics.regulator_charts import Aqua873Droop
+from physics.regulator_charts import Aqua873Droop, VolumeFlowDroop
 
 # ---------------------------------------------------------------- units
 PSI = 6894.757293168
@@ -68,7 +68,7 @@ class Fluids:
 @dataclass
 class EngineSpec:
     thrust: float = 1000 * LBF                      # [USER]
-    chamber_pressure: Optional[float] = 500 * PSI   # [USER] set -> throat is sized for the thrust
+    chamber_pressure: Optional[float] = 500 * PSI + P_ATM   # [USER] 500 psig; set -> throat is sized for the thrust
     throat_diameter: Optional[float] = None         # set (and chamber_pressure=None) -> Pc solved from thrust
     # MR is an OUTPUT set by injector + feed hardware. This is only the starting guess
     # for the solver ([FC-FLAM] output, previously used as an input in [FC-MAIN]).
@@ -84,16 +84,18 @@ class EngineSpec:
 
 
 @dataclass
-class InjectorSpec:                                 # all [FC-FLAM]
+class InjectorSpec:                                 # geometry [FC-FLAM]
+    # Cd [CF]: measured on the 10-24-26 cold flows (water, Flamingo-2 injector; mean 0.650 LOX, 0.659 IPA), was the
+    # design 0.61 / 0.58 [FC-FLAM]. The IPA value lumps core and film, so both carry it.
     ox_holes: int = 24
     ox_d: float = 1.7e-3
-    ox_cd: float = 0.61
+    ox_cd: float = 0.65026                          # [CF] 0.61 x 1.066
     fuel_holes: int = 24
     fuel_d: float = 1.85e-3
-    fuel_cd: float = 0.58
+    fuel_cd: float = 0.65888                        # [CF] 0.58 x 1.136
     film_holes: int = 42
     film_d: float = 0.51e-3
-    film_cd: float = 0.58
+    film_cd: float = 0.65888                        # [CF] as the core
 
 
 # ---------------------------------------------------------------- pressurant side
@@ -126,7 +128,10 @@ class PressSpec:
     hp_line: Line = field(default_factory=lambda: Line(0.4, TUBE_1_4_ID, n_bends=2))          # HP valve -> regulator [PH]
     regulator_cv: float = 0.8                               # [AE873] wide-open Cv (0.23 in orifice)
     regulator_setpoint: Optional[float] = None              # None -> solved; outlet at inlet = COPV fill pressure
-    regulator_droop: object = field(default_factory=Aqua873Droop)   # [AE873-FC] flow chart; or Pa per kg/s
+    # [CF] linear in N2 volume flow, fitted to the 10-24-26 stand cold flows (physics.regulator_charts.VolumeFlowDroop).
+    # The fit lumps the stand's press lines with the regulator, so it may overstate the flight droop. Aqua873Droop()
+    # is the manufacturer chart [AE873-FC]; a number is Pa per kg/s.
+    regulator_droop: object = field(default_factory=lambda: VolumeFlowDroop(73.5, Fluids().pressurant.R))
     regulator_spe: float = 0.035                            # [AE873] 35 psi outlet rise per 1000 psi inlet drop
     # [USER] Dec 2026 ballpark, reference only (the setpoint is still solved): a flight thrust profile close to the
     # stand hotfire's. The flight feed lines are much shorter than the stand's, so far less is lost below the

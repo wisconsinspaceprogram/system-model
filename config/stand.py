@@ -10,7 +10,10 @@ from dataclasses import dataclass, field, replace
 
 from config.specs import (INCH, P_ATM, PSI, CopvSpec, Line, TankSpec,
                           default_config)
-from physics.regulator_charts import VolumeFlowDroop
+from physics.regulator_charts import Aqua873Droop, VolumeFlowDroop
+
+DESIGN_CD = {"ox": 0.61, "fuel": 0.58}              # [FC-FLAM] injector design Cd (film as fuel)
+MEASURED_CD = {"ox": 0.65026, "fuel": 0.65888}      # [CF] the defaults in config/specs.py and config/engines.py
 
 
 def psig(p):
@@ -29,10 +32,13 @@ class StandCalibration:
     config/specs.py and config/engines.py. The PTs split each leg into segments, so each value lumps every
     component between two PTs. StandCalibration.none() gives the design values.
 
-    Injector Cd measured 0.650 LOX and 0.659 IPA against the design 0.61 / 0.58. K is on the 0.442 in tube.
+    The measured injector Cd (0.650 LOX, 0.659 IPA, against the design 0.61 / 0.58) and the volume-flow droop are
+    now the defaults in config/specs.py and config/engines.py, so they apply to flight as well. Here the Cd scales
+    are 1 and the droop restates the default; none() gives the design Cd and the Aqua chart. K is on the 0.442 in
+    tube.
     """
-    lox_injector_cd_scale: float = 1.066        # injector Cd x this (0.61 -> 0.650)
-    ipa_injector_cd_scale: float = 1.136        # core and film (0.58 -> 0.659)
+    lox_injector_cd_scale: float = 1.0          # injector Cd x this; the measured Cd is the engine's default
+    ipa_injector_cd_scale: float = 1.0          # core and film
     lox_tank_exit_extra_K: float = 2.20         # tank to the venturi inlet PT, added at the tank exit
     ipa_tank_exit_extra_K: float = 2.01
     lox_injector_line_extra_K: float = 4.11     # venturi inlet PT to the manifold, added to the hardline
@@ -43,7 +49,8 @@ class StandCalibration:
     @classmethod
     def none(cls):
         """The design values: no calibration"""
-        return cls(1.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0)
+        return cls(DESIGN_CD["ox"] / MEASURED_CD["ox"], DESIGN_CD["fuel"] / MEASURED_CD["fuel"],
+                   0.0, 0.0, 0.0, 0.0, 0.0)
 
 
 @dataclass
@@ -113,8 +120,8 @@ def stand_config(engine, spec=None):
     cfg.injector = replace(cfg.injector, ox_cd=cfg.injector.ox_cd * c.lox_injector_cd_scale,
                            fuel_cd=cfg.injector.fuel_cd * c.ipa_injector_cd_scale,
                            film_cd=cfg.injector.film_cd * c.ipa_injector_cd_scale)
-    if c.regulator_droop_psi_per_lps:
-        cfg.press.regulator_droop = VolumeFlowDroop(c.regulator_droop_psi_per_lps, cfg.fluids.pressurant.R)
+    cfg.press.regulator_droop = (VolumeFlowDroop(c.regulator_droop_psi_per_lps, cfg.fluids.pressurant.R)
+                                 if c.regulator_droop_psi_per_lps else Aqua873Droop())
     cfg.ops.include_venturis = True
     cfg.ops.copv_relief_margin = None
     cfg.ops.downstream_relief = s.relief

@@ -92,10 +92,10 @@ class Flamingo2(Engine):
     max_tested_burn_time = 8.0
 
     @classmethod
-    def injector(cls):                  # [FC-FLAM]
-        return InjectorSpec(ox_holes=24, ox_d=1.7e-3, ox_cd=0.61,
-                            fuel_holes=24, fuel_d=1.85e-3, fuel_cd=0.58,
-                            film_holes=42, film_d=0.51e-3, film_cd=0.58)
+    def injector(cls):                  # geometry [FC-FLAM]; Cd [CF] measured, design 0.61 / 0.58 (config/specs.py)
+        return InjectorSpec(ox_holes=24, ox_d=1.7e-3, ox_cd=0.65026,
+                            fuel_holes=24, fuel_d=1.85e-3, fuel_cd=0.65888,
+                            film_holes=42, film_d=0.51e-3, film_cd=0.65888)
 
 
 class Flamingo3(Engine):
