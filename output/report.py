@@ -56,8 +56,9 @@ def design_summary(d):
            f"  T_comb            {noz['t_comb']:10.0f} K",
            f"  mdot total        {sol.flow('nozzle'):10.4f} kg/s  (LOX {sol.flow('lox_injector'):.4f}, "
            f"IPA core {sol.flow('ipa_injector_core'):.4f}, film {sol.flow('ipa_injector_film'):.4f})",
-           "Backsolved pressurization",
-           f"  regulator setpoint {d.regulator_setpoint/PSI:9.2f} psia   (zero-flow outlet with inlet at COPV "
+           "Pressurization" if cfg.press.regulator_setpoint is not None else "Backsolved pressurization",
+           f"  regulator setpoint {d.regulator_setpoint/PSI:9.2f} psia   ({(d.regulator_setpoint-P_ATM)/PSI:.1f} psig, "
+           f"{'fixed' if cfg.press.regulator_setpoint is not None else 'solved'}; zero-flow outlet with inlet at COPV "
            f"fill pressure)",
            f"  regulator outlet   {sol.pressure('reg_out')/PSI:9.2f} psia   at T-0 flow (droop "
            f"{sol.element_state('regulator')['droop']/PSI:.1f} psi)",

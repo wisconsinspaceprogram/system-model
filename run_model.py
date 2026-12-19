@@ -28,7 +28,8 @@ def add_config_args(ap):
     ap.add_argument("--pc-psia", type=float, help="chamber pressure (throat is sized)")
     ap.add_argument("--throat-in", type=float, help="fixed throat diameter (Pc is solved from thrust)")
     ap.add_argument("--copv-psia", type=float)
-    ap.add_argument("--setpoint-psia", type=float, help="fix regulator setpoint instead of solving it")
+    ap.add_argument("--setpoint-psia", type=float, help="fix regulator setpoint (default 732 psig)")
+    ap.add_argument("--solve-setpoint", action="store_true", help="solve the regulator setpoint for thrust and Pc")
     ap.add_argument("--test-stand", action="store_true", help="include the test-stand venturis")
     ap.add_argument("--burn-time", type=float, help="sets propellant loads (with load margin)")
     ap.add_argument("--dry-mass-lbm", type=float, help="vehicle dry mass for the flight sim")
@@ -47,6 +48,8 @@ def config_from_args(a):
         cfg.copv.pressure = a.copv_psia * PSI
     if a.setpoint_psia:
         cfg.press.regulator_setpoint = a.setpoint_psia * PSI
+    if a.solve_setpoint:
+        cfg.press.regulator_setpoint = None
     if a.test_stand:
         cfg.ops.include_venturis = True
     if a.burn_time:

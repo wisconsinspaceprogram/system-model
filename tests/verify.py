@@ -1,7 +1,8 @@
 """
 Model self-checks. Run from the repo folder:  python tests/verify.py
 
-1. Design point hits its targets (thrust, Pc, MR) with a converged network.
+1. Design point hits its targets (thrust, Pc, MR) with a converged network: exactly with the setpoint solved,
+   within 0.5 % at the default fixed setpoint.
 2. Blowdown conserves pressurant mass:  COPV loss == ullage gain.
 3. Blowdown conserves energy (adiabatic):  dU_copv + dU_ullage + W_ullage->liquid == 0.
 4. Liquid mass drained == integral of tank outflow.
@@ -37,9 +38,17 @@ def trapz(y, x):
 
 
 cfg = default_config()
+cfg.press.regulator_setpoint = None
 d = solve_design(cfg, verbose=False)
-check("design thrust", abs(d.thrust / cfg.engine.thrust - 1) < 1e-8, f"{d.thrust/LBF:.4f} lbf")
-check("design Pc", abs(d.chamber_pressure / cfg.engine.chamber_pressure - 1) < 1e-6, f"{d.chamber_pressure/PSI:.4f} psia")
+check("design thrust (setpoint solved)", abs(d.thrust / cfg.engine.thrust - 1) < 1e-8, f"{d.thrust/LBF:.4f} lbf")
+check("design Pc (setpoint solved)", abs(d.chamber_pressure / cfg.engine.chamber_pressure - 1) < 1e-6,
+      f"{d.chamber_pressure/PSI:.4f} psia, setpoint {d.regulator_setpoint/PSI:.2f} psia")
+check("network residual", d.solution.residual_norm < 1e-9, f"{d.solution.residual_norm:.1e}")
+cfg = default_config()
+d = solve_design(cfg, verbose=False)
+check("design thrust (default setpoint)", abs(d.thrust / cfg.engine.thrust - 1) < 5e-3, f"{d.thrust/LBF:.2f} lbf")
+check("design Pc (default setpoint)", abs(d.chamber_pressure / cfg.engine.chamber_pressure - 1) < 5e-3,
+      f"{d.chamber_pressure/PSI:.2f} psia")
 check("network residual", d.solution.residual_norm < 1e-9, f"{d.solution.residual_norm:.1e}")
 s = d.solution
 for p in PROPS:

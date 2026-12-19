@@ -4,7 +4,8 @@ Nodal network model of the full Flamingo-1 propulsion system:
 COPV → HP ball valve → regulator → tank ullages → feed lines → injector → choked throat.
 
 You give it the thrust and Pc. It back-solves the regulator setpoint, both tank pressures and
-the throat size, then runs a blowdown time history. The mixture ratio is **not** an input. One
+the throat size, then runs a blowdown time history. The flight setpoint is now fixed by default
+at 732 psig (see Confirmed specs); `run_model.py --solve-setpoint` back-solves it again. The mixture ratio is **not** an input. One
 regulator sets both tank pressures, and the injector and feed hardware decide how much of each
 propellant flows, so MR comes out of the solve.
 
@@ -202,10 +203,13 @@ consistent.
   in the tanks during the burn should give a thrust profile close to the stand hotfire's. The flight
   feed lines are much shorter, so far less is lost below the regulator than on the stand (812 psig
   setpoint, ~680 psig tanks). Reference only (`PressSpec.flight_setpoint_estimate`,
-  `flight_tank_estimate`); the design backsolve still solves the setpoint, and the summary prints
-  the ballpark beside it. Flight tanks and routing are not final. With the measured Cd, the fitted
-  droop and Pc 500 psig, the backsolve gives a 732 psig setpoint and 586 / 584 psig LOX / IPA
-  tanks at T-0.
+  `flight_tank_estimate`); the summary prints the ballpark beside the model's values. Flight tanks
+  and routing are not final.
+- **Flight regulator setpoint `[USER]` (Dec 2026): 732 psig**, the `PressSpec` default. It is the
+  backsolve for 1000 lbf at Pc 500 psig with the measured Cd and the fitted droop. The throat is
+  still sized from thrust and Pc, so at this fixed setpoint the T-0 point is 1000.0 lbf, Pc 499.8
+  psig, LOX / IPA tanks 586 / 584 psig. `--solve-setpoint` (or `regulator_setpoint = None`)
+  back-solves it again.
 - **Relief valves `[USER]`:** COPV RV at nominal COPV pressure + 250 psi. 800 psig RVs on the
   tanks and everything downstream of the regulator. Margins are checked at T-0 and over the
   whole blowdown.

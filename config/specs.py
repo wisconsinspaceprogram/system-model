@@ -127,13 +127,16 @@ class PressSpec:
     hp_valve_cv: float = 10.0                               # [USER] HP N2 ball valve directly after the COPV
     hp_line: Line = field(default_factory=lambda: Line(0.4, TUBE_1_4_ID, n_bends=2))          # HP valve -> regulator [PH]
     regulator_cv: float = 0.8                               # [AE873] wide-open Cv (0.23 in orifice)
-    regulator_setpoint: Optional[float] = None              # None -> solved; outlet at inlet = COPV fill pressure
+    # [USER] 732 psig, Dec 2026: the backsolve for 1000 lbf at Pc 500 psig with the measured Cd and the cold-flow
+    # droop. None -> solved again. Zero-flow outlet with the inlet at the COPV fill pressure. Fixed, the throat is
+    # still sized from thrust and Pc, so thrust and Pc land within about 0.1 % of their targets.
+    regulator_setpoint: Optional[float] = 732 * PSI + P_ATM
     # [CF] linear in N2 volume flow, fitted to the 10-24-26 stand cold flows (physics.regulator_charts.VolumeFlowDroop).
     # The fit lumps the stand's press lines with the regulator, so it may overstate the flight droop. Aqua873Droop()
     # is the manufacturer chart [AE873-FC]; a number is Pa per kg/s.
     regulator_droop: object = field(default_factory=lambda: VolumeFlowDroop(73.5, Fluids().pressurant.R))
     regulator_spe: float = 0.035                            # [AE873] 35 psi outlet rise per 1000 psi inlet drop
-    # [USER] Dec 2026 ballpark, reference only (the setpoint is still solved): a flight thrust profile close to the
+    # [USER] Dec 2026 ballpark, reference only, from before the 732 psig default above: a flight thrust profile close to the
     # stand hotfire's. The flight feed lines are much shorter than the stand's, so far less is lost below the
     # regulator than on the stand (812 psig setpoint, ~680 psig tanks; config/stand.py). Flight tanks and fluid
     # routing are not final.
