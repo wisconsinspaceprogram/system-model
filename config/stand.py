@@ -56,7 +56,7 @@ class StandSpec:
                                             # (was 650 [USER]); also the pre-press (lock-up) pressure
     target_pc: float = psig(500)            # [USER] reference only
     target_tank: float = psig(680)          # [CF] reference only: burn-mean tank pressure predicted at the 812
-                                            # psig setpoint (was 630 [USER])
+                                            # psig setpoint. 630 psig is the flight tank estimate (specs.PressSpec)
 
     npt_d: float = 0.5 * INCH               # [PH] bore of the 1/2" NPT tees / fittings
     press_valve_cv: float = 18.7            # [USER] McMaster / Keckley 1/2" class 900 2220 WOG

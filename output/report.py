@@ -5,7 +5,7 @@ from pathlib import Path
 
 from matplotlib.figure import Figure
 
-from config.specs import INCH, LBF, PSI, relief_settings
+from config.specs import INCH, LBF, P_ATM, PSI, relief_settings
 from physics.elements import circle_area
 from model.system import PROPS
 
@@ -65,6 +65,10 @@ def design_summary(d):
              f"of {sysm.tank(p).volume*1e3:.2f} L ({sysm.tank(p).volume/circle_area(sysm.tank(p).inner_diameter)/INCH:.1f} in "
              f"long at {sysm.tank(p).inner_diameter/INCH:.3f} in ID)"
              for p in PROPS],
+           f"  team ballpark      setpoint {cfg.press.flight_setpoint_estimate/PSI:.1f} psia, tanks "
+           f"{cfg.press.flight_tank_estimate/PSI:.1f} psia during the burn "
+           f"({(cfg.press.flight_setpoint_estimate - P_ATM)/PSI:.0f} / {(cfg.press.flight_tank_estimate - P_ATM)/PSI:.0f} "
+           f"psig; tanks and routing not final)",
            f"  COPV              {cfg.copv.pressure/PSI:9.1f} psia, {cfg.copv.temperature:.0f} K, "
            f"{cfg.copv.volume*1e3:.1f} L",
            ""]

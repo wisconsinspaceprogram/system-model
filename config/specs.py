@@ -128,6 +128,12 @@ class PressSpec:
     regulator_setpoint: Optional[float] = None              # None -> solved; outlet at inlet = COPV fill pressure
     regulator_droop: object = field(default_factory=Aqua873Droop)   # [AE873-FC] flow chart; or Pa per kg/s
     regulator_spe: float = 0.035                            # [AE873] 35 psi outlet rise per 1000 psi inlet drop
+    # [USER] Dec 2026 ballpark, reference only (the setpoint is still solved): a flight thrust profile close to the
+    # stand hotfire's. The flight feed lines are much shorter than the stand's, so far less is lost below the
+    # regulator than on the stand (812 psig setpoint, ~680 psig tanks; config/stand.py). Flight tanks and fluid
+    # routing are not final.
+    flight_setpoint_estimate: float = 770 * PSI + P_ATM     # [USER] ~770 psig
+    flight_tank_estimate: float = 630 * PSI + P_ATM         # [USER] ~630 psig in both tanks during the burn
     reg_out_line: Line = field(default_factory=lambda: Line(0.2, TUBE_3_8_ID, n_bends=1))     # [PH]
     manifold_line: Line = field(default_factory=lambda: Line(0.3, TUBE_3_8_ID, n_bends=1))    # [PH]
     ipa_check_valve: CheckValveSpec = field(default_factory=lambda: CheckValveSpec(
