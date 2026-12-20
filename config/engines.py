@@ -85,9 +85,10 @@ class Flamingo2(Engine):
     throat_diameter = 1.314 * INCH      # [USER]
     chamber_diameter = 3.5 * INCH       # [USER] CAD -> contraction ratio 7.09
     expansion_ratio = 5.0               # [USER]
-    # Investigate post-test: c* efficiency and the MR basis it was measured on (core or total);
-    # CEA equilibrium C_F versus measured thrust.
-    eta_cstar = 0.82                    # [USER]
+    # c* efficiency on CEA c* at core MR (film counts toward flow, not MR): 0.71 measured on the 3-29-26
+    # Flamingo-1 hotfire (same injector and throat; Run 2 0.71, Run 1 0.70; throat nominal after the
+    # fires). Was 0.82 [USER]. CEA equilibrium C_F versus measured thrust still to check.
+    eta_cstar = 0.71                    # [HF 3-29-26]
     design_pc = 500 * PSI + P_ATM       # [USER] 500 psig
     tested_pc_range = (450 * PSI + P_ATM, 500 * PSI + P_ATM)    # [USER] 450-500 psig
     max_tested_burn_time = 8.0

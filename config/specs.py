@@ -19,6 +19,7 @@ runtime dependence on any other folder):
   [HL410]    Ham-Let H-410-SS-N-1/2-1/3PSI check valve (distributor listing)
   [PDR]      Ullage Gas Diffuser PDR (G. Han)
   [VWF]      Test Data Analysis/Venturi Water Flow Analysis.ipynb (water tests, Feb 2026)
+  [HF 3-29-26] Test Data Analysis: 3-29-26 Flamingo-1 hotfire (measured c* efficiency)
   [PH]       PLACEHOLDER - replace with real hardware data
 """
 
