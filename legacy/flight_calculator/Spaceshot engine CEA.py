@@ -1,7 +1,7 @@
 import numpy as np
 import matplotlib.pyplot as plt
-from rocketcea.cea_obj import CEA_Obj
-from rocketcea.cea_obj_w_units import CEA_Obj as CEA_Obj_w_units
+from rocketcea.cea_obj import CEA_Obj  # pyright: ignore[reportMissingImports]  (not in the project venv)
+from rocketcea.cea_obj_w_units import CEA_Obj as CEA_Obj_w_units  # pyright: ignore[reportMissingImports]  (not in the project venv)
 
 #: RocketCEA wraps the NASA FORTRAN CEA code to calculate Isp, cstar, and Tcomb
 #: This object wraps the English unit version of CEA_Obj to enable desired user units.

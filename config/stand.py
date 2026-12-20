@@ -163,13 +163,13 @@ def sequence_events(burn_time):
     """[(t, action, target)] with t = 0 at the LOX main open command. Polls take no time."""
     i_open = SEQUENCE.index(("Open", "LOX Main"))
     i_burn = SEQUENCE.index(("Wait", BURN))
-    fixed = sum(a for act, a in SEQUENCE[i_open:i_burn] if act == "Wait")
+    fixed = sum(float(a) for act, a in SEQUENCE[i_open:i_burn] if act == "Wait")
     if burn_time <= fixed:
         raise ValueError(f"burn time must exceed {fixed} s")
     t, out = 0.0, []
     for act, arg in SEQUENCE:
         if act == "Wait":
-            t += burn_time - fixed if arg == BURN else arg
+            t += burn_time - fixed if arg == BURN else float(arg)
         else:
             out.append((t, act, arg))
     t0 = next(t for t, act, arg in out if (act, arg) == ("Open", "LOX Main"))
@@ -179,7 +179,7 @@ def sequence_events(burn_time):
 def stand_wait(burn_time):
     """The sequence's BURN wait as entered on the stand (2 s ideal burn <-> 1 s wait)."""
     i = SEQUENCE.index(("Open", "LOX Main"))
-    fixed = sum(a for act, a in SEQUENCE[i:SEQUENCE.index(("Wait", BURN))] if act == "Wait")
+    fixed = sum(float(a) for act, a in SEQUENCE[i:SEQUENCE.index(("Wait", BURN))] if act == "Wait" and a != BURN)
     return burn_time - fixed - VALVE_OFFSET
 
 

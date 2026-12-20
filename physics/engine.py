@@ -42,7 +42,7 @@ def cea_object(ox, fuel, contraction_ratio=None):
     import io
     try:
         with contextlib.redirect_stdout(io.StringIO()):     # rocketcea prints its config dir on import
-            from rocketcea.cea_obj_w_units import CEA_Obj
+            from rocketcea.cea_obj_w_units import CEA_Obj  # pyright: ignore[reportMissingImports]  (optional)
     except ImportError as exc:
         raise ImportError(CEA_MISSING_MSG) from exc
     return CEA_Obj(oxName=ox, fuelName=fuel, fac_CR=contraction_ratio,
@@ -57,8 +57,8 @@ class CEATables:
     def __init__(self, ox, fuel, eps, contraction_ratio, p_amb,
                  pc_range=(0.3e6, 7.0e6), mr_range=(0.5, 2.5), n_pc=27, n_mr=41):
         self.ox, self.fuel, self.eps, self.cr, self.p_amb = ox, fuel, eps, contraction_ratio, p_amb
-        self.pc = np.linspace(*pc_range, n_pc)
-        self.mr = np.linspace(*mr_range, n_mr)
+        self.pc = np.linspace(pc_range[0], pc_range[1], n_pc)
+        self.mr = np.linspace(mr_range[0], mr_range[1], n_mr)
         key = json.dumps([ox, fuel, eps, contraction_ratio, p_amb, pc_range, mr_range, n_pc, n_mr])
         path = _CACHE_DIR / f"cea_{hashlib.md5(key.encode()).hexdigest()[:12]}.npz"
         if path.exists():
@@ -67,7 +67,7 @@ class CEATables:
         else:
             tables = self._generate()
             _CACHE_DIR.mkdir(exist_ok=True)
-            np.savez(path, **tables)
+            np.savez(path, **tables)  # pyright: ignore[reportArgumentType]  (keyword arrays, not allow_pickle)
         self.tables = tables
         self._spl = {k: RectBivariateSpline(self.pc, self.mr, v) for k, v in tables.items()}
 
@@ -144,7 +144,7 @@ def size_engine(spec, cea, film_ratio, mr):
         At = F / (spec.eta_cf * cea.cf(pc, mr) * pc)
     elif spec.throat_diameter is not None:
         At = math.pi * spec.throat_diameter ** 2 / 4.0
-        pc = brentq(lambda p: spec.eta_cf * cea.cf(p, mr) * p * At - F, cea.pc[0], cea.pc[-1])
+        pc = float(brentq(lambda p: spec.eta_cf * cea.cf(p, mr) * p * At - F, cea.pc[0], cea.pc[-1]))  # type: ignore[arg-type]
     else:
         raise ValueError("engine spec needs chamber_pressure or throat_diameter")
     if not cea.in_range(pc, mr):

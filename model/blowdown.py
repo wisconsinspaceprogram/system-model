@@ -16,6 +16,7 @@ The burn ends when either tank reaches ops.residual_fraction of its load.
 """
 
 from dataclasses import dataclass
+from typing import Any
 
 import numpy as np
 from scipy.integrate import solve_ivp
@@ -29,7 +30,7 @@ class BlowdownResult:
     t: np.ndarray
     data: dict              # name -> array over t
     end_reason: str
-    design: object
+    design: Any             # model.design.DesignResult
 
     def __getitem__(self, key):
         return self.data[key]
@@ -114,7 +115,8 @@ class Blowdown:
 
             def ev(t, y, i=i, m_min=m_min):
                 return y[2 + 3 * i] - m_min
-            ev.terminal, ev.direction = True, -1
+            setattr(ev, "terminal", True)
+            setattr(ev, "direction", -1)
             events.append(ev)
 
         atol = np.abs(y0) * 1e-8 + 1e-10

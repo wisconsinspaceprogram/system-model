@@ -17,6 +17,7 @@ venturis) is picked up automatically.
 """
 
 import math
+from typing import Any
 import tkinter as tk
 from tkinter import font as tkfont
 from tkinter import ttk
@@ -328,8 +329,11 @@ class PIDWindow(tk.Toplevel):
         w, h = min(1550, int(self.winfo_screenwidth() * 0.94)), min(880, int(self.winfo_screenheight() * 0.85))
         self.geometry(f"{w}x{h}+40+40")
         self.minsize(900, 560)
-        self.system = self.design = self.blowdown = None
-        self.layout = None
+        # set by show(); Any so the drawing code needn't re-check them for None
+        self.system: Any = None         # model.system.PropulsionSystem
+        self.design: Any = None         # model.design.DesignResult
+        self.blowdown: Any = None       # model.blowdown.BlowdownResult
+        self.layout: Any = None         # Layout
         self.scale, self.ox, self.oy = 60.0, 20.0, 20.0
         self.selected = None            # ("elem"|"node", name)
         self._nav = {}                  # tree iid -> ("elem"|"node", name)
@@ -739,6 +743,8 @@ class PIDWindow(tk.Toplevel):
                 if not (net.nodes[e.up].boundary or n_in != 1 or n_out != 1):
                     continue
                 m = self.elem_flow(e.name)
+                if m is None:
+                    continue
                 x, y = L.elem[e.name]
                 txt = f"{m*1e3:.1f} g/s" if (e.fluid is not None and e.fluid.compressible) else f"{m:.3f} kg/s"
                 c.create_text(self.X(x) + 0.12 * s, self.Y(y) - 0.3 * s, text=f"ṁ {txt}", font=f,
@@ -893,7 +899,7 @@ class PIDWindow(tk.Toplevel):
             self.title_var.set(name)
             desc = NODE_DESCRIPTIONS.get(name)
             if desc is None:
-                p = next((p for p in PROPS if name.startswith(p)), None)
+                p = next((p for p in PROPS if name.startswith(p)), "")
                 if name.endswith("_ullage"):
                     desc = f"{p.upper()} tank ullage. Boundary node: pressure from the ullage gas ODE state."
                 elif name.endswith("_tank_outlet"):
@@ -940,6 +946,8 @@ class PIDWindow(tk.Toplevel):
             return None
         i = self._t_idx()
         p = self.node_pressure(n)
+        if p is None:
+            return None
         rows = [("pressure", f"{p/PSI:.2f} psia ({p/1e5:.3f} bar)")]
         rv = relief_settings(self.system.cfg).get(n)
         if rv:

@@ -27,21 +27,21 @@ pressures come from the gas balances and thrust, Pc and MR are outputs.
 import copy
 from dataclasses import dataclass, field
 
-from config.specs import PSI, default_config, relief_settings
+from config.specs import PSI, SystemConfig, default_config, relief_settings
 from physics.elements import InjectorOrifices
 from physics.engine import CEATables, EngineDesign, size_engine
-from solver.network import P_SCALE, BoundaryConditions, DesignEq, DesignVar
+from solver.network import P_SCALE, BoundaryConditions, DesignEq, DesignVar, NetworkSolution
 from model.system import PROPS, PropulsionSystem, film_ratio
 
 
 @dataclass
 class DesignResult:
-    cfg: object
-    cea: object
-    engine: object              # EngineDesign at the solved point
-    system: object
-    solution: object
-    bc: object
+    cfg: SystemConfig
+    cea: CEATables
+    engine: EngineDesign        # EngineDesign at the solved point
+    system: PropulsionSystem
+    solution: NetworkSolution
+    bc: BoundaryConditions
     loads: dict
     regulator_setpoint: float
     ullage_pressure: dict
@@ -114,7 +114,8 @@ def solve_design(cfg=None, verbose=True):
     throat_var = DesignVar("throat_area", get=lambda: noz.throat_area,
                            set=lambda v: setattr(noz, "throat_area", v), scale=1e-4)
     thrust_eq = DesignEq("thrust", lambda s: system.thrust(s) / e.thrust - 1.0)
-    pc_eq = DesignEq("chamber_pressure", lambda s: s.pressure("chamber") / e.chamber_pressure - 1.0)
+    pc_target = e.chamber_pressure if e.chamber_pressure is not None else float("nan")
+    pc_eq = DesignEq("chamber_pressure", lambda s: s.pressure("chamber") / pc_target - 1.0)
     mr_guess_eq = DesignEq("mixture_ratio_guess",
                            lambda s: system.mixture_ratio(s) / e.mixture_ratio_guess - 1.0)
 
@@ -134,7 +135,8 @@ def solve_design(cfg=None, verbose=True):
         eqs = [thrust_eq] + [gas_eq(p) for p in PROPS] + ([pc_eq] if size_throat else [])
 
     # -------- coupled solve, iterating propellant loads / tank volumes on the solved flows
-    for it in range(6):
+    it = 0
+    while True:                         # at most 6 load iterations
         sol = net.solve(bc, x, vars_, eqs)
         x = sol.x
         flows = {p: sol.flow(system.liquid_out(p)) for p in PROPS}
@@ -143,8 +145,9 @@ def solve_design(cfg=None, verbose=True):
         loads.update(new)
         for p in PROPS:
             system.set_tank_boundary(bc, p, bc.pressures[f"{p}_ullage"], loads[p])
-        if change < 1e-9:
+        if change < 1e-9 or it == 5:
             break
+        it += 1
     log(f"Design solve: {it + 1} load iteration(s), MR set by hardware = {system.mixture_ratio(sol):.4f}")
 
     pc, mr = sol.pressure("chamber"), system.mixture_ratio(sol)

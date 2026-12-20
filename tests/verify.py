@@ -41,13 +41,15 @@ cfg = default_config()
 cfg.press.regulator_setpoint = None
 d = solve_design(cfg, verbose=False)
 check("design thrust (setpoint solved)", abs(d.thrust / cfg.engine.thrust - 1) < 1e-8, f"{d.thrust/LBF:.4f} lbf")
-check("design Pc (setpoint solved)", abs(d.chamber_pressure / cfg.engine.chamber_pressure - 1) < 1e-6,
+pc_target = cfg.engine.chamber_pressure
+assert pc_target is not None
+check("design Pc (setpoint solved)", abs(d.chamber_pressure / pc_target - 1) < 1e-6,
       f"{d.chamber_pressure/PSI:.4f} psia, setpoint {d.regulator_setpoint/PSI:.2f} psia")
 check("network residual", d.solution.residual_norm < 1e-9, f"{d.solution.residual_norm:.1e}")
 cfg = default_config()
 d = solve_design(cfg, verbose=False)
 check("design thrust (default setpoint)", abs(d.thrust / cfg.engine.thrust - 1) < 5e-3, f"{d.thrust/LBF:.2f} lbf")
-check("design Pc (default setpoint)", abs(d.chamber_pressure / cfg.engine.chamber_pressure - 1) < 5e-3,
+check("design Pc (default setpoint)", abs(d.chamber_pressure / pc_target - 1) < 5e-3,
       f"{d.chamber_pressure/PSI:.2f} psia")
 check("network residual", d.solution.residual_norm < 1e-9, f"{d.solution.residual_norm:.1e}")
 s = d.solution

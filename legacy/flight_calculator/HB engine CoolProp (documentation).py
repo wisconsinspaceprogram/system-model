@@ -1,7 +1,7 @@
 import matplotlib.pyplot as plt
-import CoolProp.CoolProp as CP
-from pint import UnitRegistry
-from rocketcea.cea_obj import CEA_Obj
+import CoolProp.CoolProp as CP  # pyright: ignore[reportMissingImports]  (not in the project venv)
+from pint import UnitRegistry  # pyright: ignore[reportMissingImports]  (not in the project venv)
+from rocketcea.cea_obj import CEA_Obj  # pyright: ignore[reportMissingImports]  (not in the project venv)
 
 # Create a unit registry
 ureg = UnitRegistry()

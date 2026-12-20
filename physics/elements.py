@@ -26,7 +26,7 @@ Conventions
 
 import math
 from dataclasses import dataclass
-from typing import Callable
+from typing import Any, Callable
 
 # Regularization of mdot|mdot| near zero flow [kg/s]. Keeps the Jacobian
 # non-singular for branches that momentarily carry no flow.
@@ -111,7 +111,7 @@ class Element:
 
     def __init__(self, name, fluid=None):
         self.name = name
-        self.fluid = fluid
+        self.fluid: Any = fluid         # physics.fluids.IdealGas or Liquid; set by the network if None here
         self.up = None
         self.dn = None
 
@@ -253,7 +253,7 @@ class Valve(LossElement):
         super().__init__(name, circle_area(diameter), 0.0, fluid)
         if cv is None and K is None:
             raise ValueError(f"{name}: give cv or K")
-        self.cda_full = cv * CV_TO_CDA if cv is not None else self.flow_area / math.sqrt(K)
+        self.cda_full = cv * CV_TO_CDA if cv is not None else self.flow_area / math.sqrt(float(K))  # type: ignore[arg-type]
         self.open_fraction = open_fraction
 
     @property
@@ -377,7 +377,7 @@ class Regulator(Element):
     def __init__(self, name, cda, set_pressure=None, droop=0.0, spe=0.0, p_in_ref=None, fluid=None):
         super().__init__(name, fluid)
         self.cda = cda
-        self.set_pressure = set_pressure
+        self.set_pressure: float = set_pressure     # type: ignore[assignment]  None until the design solve sets it
         self.droop = droop
         self.spe = spe
         self.p_in_ref = p_in_ref

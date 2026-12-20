@@ -17,12 +17,13 @@ The run stops if a tank reaches its residual (nothing after depletion is modeled
 import math
 from dataclasses import dataclass, field
 from types import SimpleNamespace
+from typing import Any
 
 import numpy as np
 from scipy.integrate import solve_ivp
 
-from config.specs import LBF, P_ATM, PSI
-from config.stand import event_time, sequence_events, stand_config, to_psig
+from config.specs import LBF, P_ATM, PSI, SystemConfig
+from config.stand import HotfireTest, event_time, sequence_events, stand_config, to_psig
 from model.blowdown import Blowdown
 from model.system import PROPS, PropulsionSystem, _pipe
 from physics.elements import (CV_TO_CDA, CheckValve, InjectorOrifices, InstrumentPort, MinorLoss, Pipe, Regulator,
@@ -116,9 +117,9 @@ class StandSystem(PropulsionSystem):
 
 @dataclass
 class HotfireResult:
-    test: object
-    engine: object
-    cfg: object
+    test: HotfireTest
+    engine: Any                 # the engine class (config.engines)
+    cfg: SystemConfig
     events: list
     t: np.ndarray               # t = 0 at the LOX main open command
     data: dict                  # as BlowdownResult, plus PT channels "pt:*"
@@ -126,8 +127,8 @@ class HotfireResult:
     end_reason: str
     depleted: bool
     warnings: list = field(default_factory=list)
-    system: object = None
-    design: object = None
+    system: Any = None
+    design: Any = None
 
     def __getitem__(self, key):
         return self.data[key]
@@ -199,10 +200,13 @@ class Hotfire(Blowdown):
             except SolveError:
                 if k == len(tries) - 1:
                     raise
+        assert sol is not None
         self.x = sol.x
         return sol, tanks
 
-    def run(self, dt_out=0.01, max_step=0.02, secured_time=1.0):
+    def run(self, t_end=None, max_step=0.02, dt_out=0.01, rtol=1e-6, secured_time=1.0):  # type: ignore[override]
+        """Returns a HotfireResult (Hotfire reuses Blowdown's ODE pieces, not its result type). The sequence
+        sets the end time, so t_end is ignored; it is there to match Blowdown.run's signature."""
         ev = self.events
         t_ipa_open, t_close = event_time(ev, "Open", "IPA Main"), event_time(ev, "Close", "LOX Main")
         t_ipa_close = event_time(ev, "Close", "IPA Main")
@@ -215,13 +219,14 @@ class Hotfire(Blowdown):
 
             def f(t, y, i=i, m_min=m_min):
                 return y[2 + 3 * i] - m_min
-            f.terminal, f.direction = True, -1
+            setattr(f, "terminal", True)
+            setattr(f, "direction", -1)
             depletion.append(f)
 
         ts, rows, names, reason, depleted = [], [], [], "sequence complete", False
         for name, t0, t1 in phases:
             self.set_phase(name)
-            out = solve_ivp(self.rhs, (t0, t1), y, method="RK45", max_step=max_step, rtol=1e-6,
+            out = solve_ivp(self.rhs, (t0, t1), y, method="RK45", max_step=max_step, rtol=rtol,
                             atol=np.abs(y) * 1e-8 + 1e-10, events=depletion, dense_output=True)
             if not out.success:
                 raise RuntimeError(out.message)
@@ -332,7 +337,7 @@ def stats(r):
     """Headline numbers for a result (SI)."""
     b, t = r.burning, r.t
     tb = t[b]
-    i1 = np.argmin(np.abs(tb - min(1.0, tb[-1])))
+    i1 = int(np.argmin(np.abs(tb - min(1.0, tb[-1]))))
     def mean(k, start=0):
         y = r[k][b][start:]
         x = tb[start:]

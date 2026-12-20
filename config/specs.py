@@ -23,7 +23,7 @@ runtime dependence on any other folder):
 """
 
 from dataclasses import dataclass, field
-from typing import Optional
+from typing import Any, Optional
 
 from physics.fluids import IdealGas, Liquid
 from physics.regulator_charts import Aqua873Droop, VolumeFlowDroop
@@ -245,6 +245,7 @@ class SystemConfig:
         venturi=VenturiSpec(throat_d=5 / 16 * INCH, cd=0.989)))    # [USER] throat; [VWF] mean of 2 tests, 0.96-1.02
     ops: OperationsSpec = field(default_factory=OperationsSpec)
     vehicle: VehicleSpec = field(default_factory=VehicleSpec)
+    stand: Any = None       # config.stand.StandSpec, set by stand_config for the test stand
 
 
 def default_config():

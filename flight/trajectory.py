@@ -23,6 +23,7 @@ impact (ballistic, no recovery) or t_max.
 
 import math
 from dataclasses import dataclass
+from typing import Any
 
 import numpy as np
 from scipy.integrate import solve_ivp
@@ -162,7 +163,8 @@ def simulate(vehicle, profile, m_prop, t_max=600.0, max_step=0.1, dt_out=0.05, r
 
     def ground(t, y):
         return y[0] + 1e-6
-    ground.terminal, ground.direction = True, -1
+    setattr(ground, "terminal", True)
+    setattr(ground, "direction", -1)
     burn_end = profile.burn_time
 
     sol = solve_ivp(rhs, (0.0, t_max), [0.0, 0.0], dense_output=True, max_step=max_step,
@@ -256,7 +258,7 @@ def optimal_burn_time(vehicle, m_prop, u_e, tb_min=0.5, tb_max=60.0, n_coarse=40
     ap = np.array([apogee(tb) for tb in grid])
     i = int(np.argmax(ap))
     lo, hi = grid[max(i - 1, 0)], grid[min(i + 1, len(grid) - 1)]
-    best = minimize_scalar(lambda tb: -apogee(tb), bounds=(lo, hi), method="bounded",
+    best: Any = minimize_scalar(lambda tb: -apogee(tb), bounds=(lo, hi), method="bounded",
                            options={"xatol": 1e-3})
     tb = float(best.x)
     return {"t_b_opt": tb, "mdot_opt": m_prop / tb, "thrust_opt": m_prop / tb * u_e,

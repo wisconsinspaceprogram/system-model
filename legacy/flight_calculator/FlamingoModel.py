@@ -1,6 +1,6 @@
 import numpy as np
 from scipy.optimize import least_squares
-from rocketcea.cea_obj_w_units import CEA_Obj as CEA_Obj_w_units
+from rocketcea.cea_obj_w_units import CEA_Obj as CEA_Obj_w_units  # pyright: ignore[reportMissingImports]  (not in the project venv)
 
 # ============================================================
 # Constants

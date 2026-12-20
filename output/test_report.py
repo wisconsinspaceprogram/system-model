@@ -148,7 +148,7 @@ def _table(fig, rect, cols, rows, widths, fs=8.2, rh=0.026):
     return y
 
 
-def _bullets(fig, x, y, items, width=135, fs=9, gap=0.010):
+def _bullets(fig, x, y, items, width=135, fs=9.0, gap=0.010):
     for it in items:
         lines = textwrap.wrap(it, width)
         fig.text(x, y, "•", fontsize=fs, va="top", color=C_INK)
@@ -162,18 +162,18 @@ def pid_figure(cfg, engine):
     s = cfg.stand
     fig = _page("Test stand P&ID", "Schematic as modeled, not to scale. Filled valves and relief branches are closed "
                 "during the hotfire. Green GN2, blue LOX, orange IPA.")
-    ax = fig.add_axes([0.03, 0.03, 0.94, 0.87])
+    ax = fig.add_axes((0.03, 0.03, 0.94, 0.87))
     ax.set_xlim(0, 22)
     ax.set_ylim(0, 15)
     ax.axis("off")
 
-    def line(pts, c, lw=2):
+    def line(pts, c, lw=2.0):
         ax.plot(*zip(*pts), color=c, lw=lw, solid_capstyle="round", zorder=1)
 
-    def label(x, y, t, fs=7, ha="center"):
+    def label(x, y, t, fs=7.0, ha="center"):
         ax.text(x, y, t, fontsize=fs, ha=ha, va="center", color=C_INK, zorder=5)
 
-    def valve(x, y, c, t="", dx=0, dy=0.55, closed=False, vertical=False, fs=7, ha="center"):
+    def valve(x, y, c, t="", dx=0.0, dy=0.55, closed=False, vertical=False, fs=7.0, ha="center"):
         for p in ([(-.32, -.2), (-.32, .2), (0, 0)], [(.32, -.2), (.32, .2), (0, 0)]):
             q = [(x + (b if vertical else a), y + (a if vertical else b)) for a, b in p]
             ax.add_patch(Polygon(q, fc=c if closed else "white", ec=c, lw=1.2, zorder=3))
@@ -184,7 +184,7 @@ def pid_figure(cfg, engine):
         ax.add_patch(Circle((x, y), 0.34, fc="white", ec=C_INK, lw=1.1, zorder=4))
         label(x, y, t, 6.5)
 
-    def relief(x, y, base, t, dx=0, dy=0.0, ha="center"):
+    def relief(x, y, base, t, dx=0.0, dy=0.0, ha="center"):
         line([base, (x, y)], C_GAS, 1)
         ax.add_patch(Polygon([(x - .2, y - .18), (x + .2, y - .18), (x, y + .18)], fc="white", ec=C_GAS, zorder=4))
         label(x + dx, y + dy, t, 6.3, ha)
@@ -318,7 +318,7 @@ def comparison_page(results, baseline, line_name):
             "End dP LOX/IPA", "Peak IPA dP", "IPA left (kg)"), rows,
            (.7, .7, 1.2, 1, 1.1, 1.3, 1.5, 1, .8), fs=8.5, rh=0.031)
     r, b = results[-1], baseline[-1]
-    axs = [fig.add_axes(p) for p in ([.07, .08, .25, .33], [.40, .08, .25, .33], [.73, .08, .25, .33])]
+    axs = [fig.add_axes(p) for p in ((.07, .08, .25, .33), (.40, .08, .25, .33), (.73, .08, .25, .33))]
     axs[0].plot(b.t, to_psig(b["p:chamber"]), color=C_INK2, lw=1.4, ls="--", label="1/2 in")
     axs[0].plot(r.t, to_psig(r["p:chamber"]), color=C_INK, lw=1.6, label="small")
     _style(axs[0], f"{r.test.name} chamber pressure", "psig")

@@ -27,9 +27,10 @@ class Engine:
     ipa_inlet_temperature = 300.0   # [K] [USER]
 
     # geometry
-    throat_diameter = None      # [m]
-    chamber_diameter = None     # [m]
-    expansion_ratio = None
+    # None here; every engine sets them
+    throat_diameter: float = None       # type: ignore[assignment]  [m]
+    chamber_diameter: float = None      # type: ignore[assignment]  [m]
+    expansion_ratio: float = None       # type: ignore[assignment]
 
     # performance
     eta_cstar = None
